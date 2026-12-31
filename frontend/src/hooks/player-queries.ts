@@ -1,0 +1,26 @@
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { getBalance, getTransactions } from '@/lib/api';
+import type { TransactionType } from '@/lib/types';
+
+export function playerQueryKey(playerId: string) {
+  return ['players', playerId];
+}
+
+export function useBalance(playerId: string) {
+  return useQuery({
+    queryKey: [...playerQueryKey(playerId), 'balance'],
+    queryFn: () => getBalance(playerId),
+  });
+}
+
+export function useTransactions(
+  playerId: string,
+  type: TransactionType | null,
+) {
+  return useInfiniteQuery({
+    queryKey: [...playerQueryKey(playerId), 'transactions', type],
+    queryFn: ({ pageParam }) => getTransactions(playerId, type, pageParam),
+    initialPageParam: null as number | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+  });
+}

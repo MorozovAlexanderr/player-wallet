@@ -1,0 +1,109 @@
+# Player wallet
+
+NestJS, PostgreSQL, Drizzle ORM, Next.js (App Router).
+
+## Running
+
+```bash
+docker compose up --build
+```
+
+- Web UI: http://localhost:8080
+- API: http://localhost:4000
+
+Migrations are applied when the API starts. Use `WEB_PORT` and `API_PORT` to change the ports.
+
+Integration tests against a separate Postgres:
+
+```bash
+docker compose run --build --rm test
+```
+
+## API
+
+| Request | Purpose |
+| --- | --- |
+| `POST /players` | Create a player: `{ "currency": "EUR" }` |
+| `POST /players/:id/transactions` | Execute an operation, requires the `Idempotency-Key` header |
+| `GET /players/:id/balance` | Balance and currency |
+| `GET /players/:id/transactions?type=&cursor=&limit=` | History, newest first |
+| `GET /reconciliation` | Compare balances with the ledger |
+
+Operation bodies (amounts are integer cents):
+
+```json
+{ "type": "deposit", "amount": 1050 }
+{ "type": "withdraw", "amount": 1050 }
+{ "type": "bet", "amount": 1050 }
+{ "type": "win", "amount": 2000, "betId": 3 }
+{ "type": "rollback", "betId": 3 }
+```
+
+`betId` is the `id` returned for the bet. Errors have the shape `{ "code", "message" }`:
+
+| Code | HTTP | When |
+| --- | --- | --- |
+| `VALIDATION_FAILED`, `INVALID_IDEMPOTENCY_KEY` | 400 | Malformed request or missing key |
+| `PLAYER_NOT_FOUND`, `BET_NOT_FOUND` | 404 | No such player or bet |
+| `IDEMPOTENCY_CONFLICT` | 409 | The key was already used with a different body |
+| `BET_ALREADY_SETTLED` | 409 | The bet has already been won or rolled back |
+| `INSUFFICIENT_FUNDS` | 422 | Not enough money |
+
+## Design decisions
+
+**One operation is one database transaction.** `TransactionsService.execute` locks the player row (`SELECT … FOR UPDATE`), checks the idempotency key, calculates the new balance, updates it and appends a ledger entry. Operations of one player run one after another, operations of different players run in parallel. Bets of one player often arrive at the same time. Optimistic locking or `SERIALIZABLE` would require retrying such transactions, while a row lock simply queues them.
+
+**Idempotency.** A key is unique per player. The ledger entry stores the original request body. A repeat with the same body returns the same entry with the same 201 status, a different body returns 409. There is no separate table for keys: the key and the money movement are saved by a single insert and cannot diverge.
+
+**Rejected operations do not consume the key.** No money moved, so there is nothing to duplicate. A repeat with the same key is evaluated again and may succeed if the balance has been topped up in the meantime.
+
+**Money.** Integer minor units: `bigint` in the database, an integer `number` in code and JSON. An operation is limited to 1,000,000.00 and a balance to `Number.MAX_SAFE_INTEGER` (enforced by a `CHECK`), so precision is never lost.
+
+**Ledger.** Amounts are signed, so a player's balance equals `SUM(amount)`. A database trigger forbids `UPDATE`, `DELETE` and `TRUNCATE`. The balance is also stored on the player to avoid summing the ledger on every read. `GET /reconciliation` returns the players for whom these two numbers differ.
+
+**Invariants are duplicated in the database.** Constraints protect the non-negative balance, the unique key and the single settlement of a bet in case of a bug in the code.
+
+**Pagination.** The cursor is the `id` of the last entry on the page. New operations do not shift pages that are already loaded.
+
+**Client.** A key is generated on submit and lives until the server gives a definite answer. A double click and a retry after a network error are sent with the same key. After a success, a rejection by the server or a change in the form, a new key is used.
+
+### Rollback behaviour
+
+A bet can be settled once: by a win or by a rollback.
+
+| Situation | Result |
+| --- | --- |
+| Open bet | 201, the bet amount is refunded |
+| Repeat with the same key | 201, the original result |
+| Already rolled back, new key | 409 `BET_ALREADY_SETTLED` |
+| Already won | 409 `BET_ALREADY_SETTLED` |
+| Unknown bet, another player's bet, or not a bet | 404 `BET_NOT_FOUND` |
+
+A win for a rolled back bet is also rejected with 409.
+
+### Why Drizzle
+
+Locks, constraints and precise SQL matter most here. Drizzle supports `FOR UPDATE` and `CHECK` directly, infers types from the schema and keeps migrations as plain SQL files. Prisma would need raw SQL to lock a row. TypeORM would also work, but its queries are typed less strictly.
+
+## Trade-offs
+
+- A bet can have only one win. Free spins and bonus rounds would need a separate round entity.
+- Locking the player limits the throughput of a single player, but keeps the logic simple and free of transaction retries.
+- API types are described in both the backend and the frontend: a shared package would be excessive for this scope.
+
+## What I would do differently in production
+
+- Signed provider requests and player authentication, with a separate API for each.
+- Referencing bets by the provider's external id. A rollback of an unknown bet would be remembered so that a late bet is not accepted.
+- Double-entry bookkeeping with player, provider and payment system accounts.
+- Withdrawals with statuses, confirmed by the payment system.
+- Scheduled reconciliation with alerts instead of a full scan on request.
+- Migrations as a separate deployment step, structured logs, metrics and rate limits.
+
+## What is not done
+
+- There is no authentication: `GET /reconciliation` and all operations are open.
+- An unconfirmed key is lost when the page is reloaded, so the history has to be checked before retrying.
+- The balance does not update by itself after an operation made by the provider: the tab has to be refocused or the page reloaded.
+- The frontend has no automated tests.
+- The bonus tasks are not implemented.

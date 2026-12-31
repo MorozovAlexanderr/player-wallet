@@ -1,0 +1,19 @@
+import Link from 'next/link';
+import { Wallet } from '@/components/wallet';
+
+interface PlayerPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function PlayerPage({ params }: PlayerPageProps) {
+  const { id } = await params;
+
+  return (
+    <>
+      <Link href="/">← К выбору игрока</Link>
+      <h1>Кошелёк игрока</h1>
+      <p className="muted">{id}</p>
+      <Wallet playerId={id} />
+    </>
+  );
+}

@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment: &postgres-environment
+      POSTGRES_USER: wallet
+      POSTGRES_PASSWORD: wallet
+      POSTGRES_DB: wallet
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck: &postgres-healthcheck
+      test: pg_isready -h localhost -U wallet
+      interval: 2s
+      retries: 15
+
+  api:
+    build: backend
+    environment:
+      DATABASE_URL: postgres://wallet:wallet@db:5432/wallet
+    ports:
+      - '${API_PORT:-4000}:4000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: frontend
+      args:
+        API_URL: http://api:4000
+    ports:
+      - '${WEB_PORT:-8080}:3000'
+    depends_on:
+      - api
+
+  test-db:
+    profiles: [test]
+    image: postgres:17-alpine
+    environment: *postgres-environment
+    tmpfs: /var/lib/postgresql/data
+    healthcheck: *postgres-healthcheck
+
+  test:
+    profiles: [test]
+    build:
+      context: backend
+      target: build
+    environment:
+      DATABASE_URL: postgres://wallet:wallet@test-db:5432/wallet
+    command: sh -c "npm run db:migrate && npm test"
+    depends_on:
+      test-db:
+        condition: service_healthy
+
+volumes:
+  db-data:
