@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { DatabaseTransaction } from '../database/database.js';
-import { PlayerNotFoundException } from '../errors/wallet.exceptions.js';
+import type { DatabaseTransaction } from '../../database/database.js';
+import { PlayerNotFoundException } from '../../exceptions/wallet.exceptions.js';
 import { type Player, PlayersRepository } from './players.repository.js';
 import type { CreatePlayer } from './players.schemas.js';
 

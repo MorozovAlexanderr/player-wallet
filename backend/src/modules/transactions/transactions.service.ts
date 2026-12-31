@@ -4,13 +4,13 @@ import {
   DATABASE,
   type Database,
   type DatabaseTransaction,
-} from '../database/database.js';
+} from '../../database/database.js';
 import {
   BetAlreadySettledException,
   BetNotFoundException,
   IdempotencyConflictException,
   InsufficientFundsException,
-} from '../errors/wallet.exceptions.js';
+} from '../../exceptions/wallet.exceptions.js';
 import { PlayersService } from '../players/players.service.js';
 import {
   type ProcessedOperation,

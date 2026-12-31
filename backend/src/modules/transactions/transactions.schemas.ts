@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { transactionType } from '../database/schema.js';
+import { transactionType } from '../../database/schema.js';
 
 const MAX_AMOUNT_IN_MINOR_UNITS = 100_000_000;
 

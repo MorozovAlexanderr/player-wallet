@@ -4,8 +4,8 @@ import {
   DATABASE,
   type Database,
   type DatabaseTransaction,
-} from '../database/database.js';
-import { transactions } from '../database/schema.js';
+} from '../../database/database.js';
+import { transactions } from '../../database/schema.js';
 import type { HistoryQuery, Operation } from './transactions.schemas.js';
 
 const walletTransactionColumns = {

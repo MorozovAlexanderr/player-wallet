@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, ne, sql } from 'drizzle-orm';
-import { DATABASE, type Database } from '../database/database.js';
-import { players, transactions } from '../database/schema.js';
+import { DATABASE, type Database } from '../../database/database.js';
+import { players, transactions } from '../../database/schema.js';
 
 export interface Discrepancy {
   playerId: string;

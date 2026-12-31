@@ -1,4 +1,4 @@
-import type { TransactionsPage } from '../src/transactions/transactions.service.js';
+import type { TransactionsPage } from '../src/modules/transactions/transactions.service.js';
 import { WalletApi } from './support/wallet-api.js';
 
 describe('history', () => {

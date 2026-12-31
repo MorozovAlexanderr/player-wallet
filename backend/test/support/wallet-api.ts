@@ -5,8 +5,8 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
 import { DATABASE, type Database } from '../../src/database/database.js';
-import type { WalletTransaction } from '../../src/transactions/transactions.repository.js';
-import type { Operation } from '../../src/transactions/transactions.schemas.js';
+import type { WalletTransaction } from '../../src/modules/transactions/transactions.repository.js';
+import type { Operation } from '../../src/modules/transactions/transactions.schemas.js';
 
 export class WalletApi {
   private constructor(private readonly app: INestApplication<App>) {}

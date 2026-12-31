@@ -4,8 +4,8 @@ import {
   DATABASE,
   type Database,
   type DatabaseTransaction,
-} from '../database/database.js';
-import { players } from '../database/schema.js';
+} from '../../database/database.js';
+import { players } from '../../database/schema.js';
 import type { CreatePlayer } from './players.schemas.js';
 
 export type Player = typeof players.$inferSelect;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { currency } from '../database/schema.js';
+import { currency } from '../../database/schema.js';
 
 export const playerIdSchema = z.uuid();
 

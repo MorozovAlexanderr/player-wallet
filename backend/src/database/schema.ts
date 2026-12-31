@@ -12,7 +12,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import type { Operation } from '../transactions/transactions.schemas.js';
+import type { Operation } from '../modules/transactions/transactions.schemas.js';
 
 export const currency = pgEnum('currency', ['EUR', 'USD']);
 

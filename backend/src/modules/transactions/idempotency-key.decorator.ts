@@ -1,6 +1,6 @@
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
-import { InvalidIdempotencyKeyException } from '../errors/wallet.exceptions.js';
+import { InvalidIdempotencyKeyException } from '../../exceptions/wallet.exceptions.js';
 import { idempotencyKeySchema } from './transactions.schemas.js';
 
 export const IdempotencyKey = createParamDecorator(
