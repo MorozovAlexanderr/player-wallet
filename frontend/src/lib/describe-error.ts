@@ -1,19 +1,19 @@
 import { ApiError } from './api';
 
 const NETWORK_ERROR_MESSAGE =
-  'Нет связи с сервером. Попробуйте ещё раз — повтор не создаст дубль операции.';
+  'Cannot reach the server. Please try again: a retry will not duplicate the operation.';
 
-const UNKNOWN_ERROR_MESSAGE = 'Что-то пошло не так. Обновите страницу.';
+const UNKNOWN_ERROR_MESSAGE = 'Something went wrong. Please reload the page.';
 
 const MESSAGES_BY_CODE: Record<string, string> = {
-  INSUFFICIENT_FUNDS: 'Недостаточно средств на балансе.',
-  BET_NOT_FOUND: 'У игрока нет ставки с таким номером.',
-  BET_ALREADY_SETTLED: 'Эта ставка уже выиграла или была отменена.',
+  INSUFFICIENT_FUNDS: 'Insufficient funds.',
+  BET_NOT_FOUND: 'The player has no bet with this number.',
+  BET_ALREADY_SETTLED: 'This bet has already been won or rolled back.',
   IDEMPOTENCY_CONFLICT:
-    'Конфликт: операция с этим ключом уже выполнена с другими данными.',
-  PLAYER_NOT_FOUND: 'Игрок не найден.',
+    'Conflict: this operation key was already used with different data.',
+  PLAYER_NOT_FOUND: 'Player not found.',
   VALIDATION_FAILED:
-    'Проверьте ID игрока, номер ставки и сумму: она должна быть от 0,01 до 1 000 000.',
+    'Check the player ID, bet number and amount. The amount must be between 0.01 and 1,000,000.',
 };
 
 export function describeError(error: Error): string {

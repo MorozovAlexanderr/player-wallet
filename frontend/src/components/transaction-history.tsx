@@ -23,33 +23,33 @@ export function TransactionHistory({
 
   return (
     <section className="card">
-      <h2>История</h2>
+      <h2>History</h2>
       <label>
-        Показать
+        Show
         <select
           value={type ?? ''}
           onChange={(event) =>
             setType((event.target.value || null) as TransactionType | null)
           }
         >
-          <option value="">Все операции</option>
+          <option value="">All operations</option>
           <TransactionTypeOptions />
         </select>
       </label>
 
-      {history.isPending && <p>Загрузка…</p>}
+      {history.isPending && <p>Loading…</p>}
       {history.isSuccess && transactions.length === 0 && (
-        <p className="muted">Операций пока нет.</p>
+        <p className="muted">No operations yet.</p>
       )}
       {transactions.length > 0 && (
         <table>
           <thead>
             <tr>
-              <th>№</th>
-              <th>Операция</th>
-              <th>Сумма</th>
-              <th>Баланс после</th>
-              <th>Дата</th>
+              <th>#</th>
+              <th>Operation</th>
+              <th>Amount</th>
+              <th>Balance after</th>
+              <th>Date</th>
             </tr>
           </thead>
           <tbody>
@@ -58,12 +58,12 @@ export function TransactionHistory({
                 <td>{transaction.id}</td>
                 <td>
                   {TRANSACTION_TYPE_LABELS[transaction.type]}
-                  {transaction.betId && ` №${transaction.betId}`}
+                  {transaction.betId && ` #${transaction.betId}`}
                 </td>
                 <td>{formatMoney(transaction.amount, currency)}</td>
                 <td>{formatMoney(transaction.balanceAfter, currency)}</td>
                 <td>
-                  {new Date(transaction.createdAt).toLocaleString('ru-RU')}
+                  {new Date(transaction.createdAt).toLocaleString('en-US')}
                 </td>
               </tr>
             ))}
@@ -77,7 +77,7 @@ export function TransactionHistory({
           onClick={() => history.fetchNextPage()}
           disabled={history.isFetching}
         >
-          Показать ещё
+          Load more
         </button>
       )}
     </section>

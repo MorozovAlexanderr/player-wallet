@@ -10,13 +10,13 @@ export function Wallet({ playerId }: { playerId: string }) {
   const { data, error } = useBalance(playerId);
 
   if (!data) {
-    return error ? <ErrorMessage error={error} /> : <p>Загрузка…</p>;
+    return error ? <ErrorMessage error={error} /> : <p>Loading…</p>;
   }
 
   return (
     <>
       <section className="card">
-        <h2>Баланс</h2>
+        <h2>Balance</h2>
         <p className="balance">{formatMoney(data.balance, data.currency)}</p>
         <ErrorMessage error={error} />
       </section>

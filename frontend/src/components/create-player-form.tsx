@@ -22,9 +22,9 @@ export function CreatePlayerForm() {
 
   return (
     <form className="card" onSubmit={handleSubmit}>
-      <h2>Новый игрок</h2>
+      <h2>New player</h2>
       <label>
-        Валюта
+        Currency
         <select
           value={currency}
           onChange={(event) => setCurrency(event.target.value as Currency)}
@@ -34,7 +34,7 @@ export function CreatePlayerForm() {
           ))}
         </select>
       </label>
-      <button disabled={creation.isPending}>Создать</button>
+      <button disabled={creation.isPending}>Create</button>
       <ErrorMessage error={creation.error} />
     </form>
   );

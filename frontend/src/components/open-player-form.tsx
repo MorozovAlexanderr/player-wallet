@@ -14,16 +14,16 @@ export function OpenPlayerForm() {
 
   return (
     <form className="card" onSubmit={handleSubmit}>
-      <h2>Существующий игрок</h2>
+      <h2>Existing player</h2>
       <label>
-        ID игрока
+        Player ID
         <input
           value={playerId}
           onChange={(event) => setPlayerId(event.target.value)}
           required
         />
       </label>
-      <button>Открыть</button>
+      <button>Open</button>
     </form>
   );
 }

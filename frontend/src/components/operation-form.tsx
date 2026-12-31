@@ -33,9 +33,9 @@ export function OperationForm({ playerId, currency }: OperationFormProps) {
 
   return (
     <form className="card" onSubmit={handleSubmit}>
-      <h2>Операция</h2>
+      <h2>Operation</h2>
       <label>
-        Тип
+        Type
         <select
           value={type}
           onChange={(event) => setType(event.target.value as TransactionType)}
@@ -45,33 +45,33 @@ export function OperationForm({ playerId, currency }: OperationFormProps) {
       </label>
       {needsAmount && (
         <label>
-          Сумма, {currency}
+          Amount, {currency}
           <input
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
             inputMode="decimal"
             pattern={MONEY_INPUT_PATTERN}
             placeholder="10.50"
-            title="Число, не больше двух знаков после запятой"
+            title="A number with up to two decimal places"
             required
           />
         </label>
       )}
       {needsBetId && (
         <label>
-          Номер ставки
+          Bet number
           <input
             value={betId}
             onChange={(event) => setBetId(event.target.value)}
             inputMode="numeric"
             pattern="\d+"
-            title="Номер ставки из истории операций"
+            title="Bet number from the operation history"
             required
           />
         </label>
       )}
       <button disabled={submission.isPending}>
-        {submission.isPending ? 'Отправляем…' : 'Выполнить'}
+        {submission.isPending ? 'Submitting…' : 'Submit'}
       </button>
       <ErrorMessage error={submission.error} />
     </form>

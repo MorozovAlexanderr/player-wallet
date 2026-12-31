@@ -10,8 +10,8 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
 
   return (
     <>
-      <Link href="/">← К выбору игрока</Link>
-      <h1>Кошелёк игрока</h1>
+      <Link href="/">← Choose another player</Link>
+      <h1>Player wallet</h1>
       <p className="muted">{id}</p>
       <Wallet playerId={id} />
     </>

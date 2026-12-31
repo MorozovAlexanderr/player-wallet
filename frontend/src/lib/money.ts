@@ -10,7 +10,7 @@ export function parseMoney(input: string): number {
 }
 
 export function formatMoney(minorUnits: number, currency: Currency): string {
-  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency }).format(
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(
     minorUnits / 10 ** MINOR_UNIT_DIGITS,
   );
 }

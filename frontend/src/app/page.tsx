@@ -4,7 +4,7 @@ import { OpenPlayerForm } from '@/components/open-player-form';
 export default function HomePage() {
   return (
     <>
-      <h1>Кошелёк игрока</h1>
+      <h1>Player wallet</h1>
       <CreatePlayerForm />
       <OpenPlayerForm />
     </>
