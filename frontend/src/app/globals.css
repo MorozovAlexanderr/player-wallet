@@ -1,17 +1,22 @@
 :root {
-  --background: #edf2ef;
-  --surface: #ffffff;
-  --border: #d5dfda;
-  --text: #13211b;
-  --muted: #586860;
-  --accent: #0c6b49;
-  --accent-hover: #09573b;
-  --accent-soft: #e3f2eb;
-  --felt: #0f3226;
-  --on-felt: #f3fbf7;
-  --on-felt-muted: #a5c9b9;
-  --error: #a8261c;
-  --error-soft: #fcebe9;
+  color-scheme: dark;
+  --background: #140a26;
+  --surface: #20123b;
+  --field: #170c2d;
+  --border: #463070;
+  --text: #f7f2ff;
+  --muted: #b8a8d6;
+  --accent: #d9207f;
+  --accent-hover: #bd1a6d;
+  --accent-soft: #48174f;
+  --accent-text: #ff8ccb;
+  --on-accent: #ffffff;
+  --hero: linear-gradient(120deg, #5b1fc4, #c01c7b);
+  --on-hero: #ffffff;
+  --on-hero-muted: #f6e3ff;
+  --income: #4fe0a3;
+  --error: #ffb0a6;
+  --error-soft: #4a1626;
 }
 
 * {
@@ -44,7 +49,7 @@ h2 {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 500;
 }
 
@@ -60,7 +65,7 @@ input {
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--field);
   color: var(--text);
   font: inherit;
   font-size: 16px;
@@ -71,7 +76,7 @@ button {
   border: 1px solid var(--accent);
   border-radius: 10px;
   background: var(--accent);
-  color: var(--surface);
+  color: var(--on-accent);
   font: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -83,8 +88,8 @@ button:hover {
 }
 
 button.secondary {
-  background: var(--surface);
-  color: var(--accent);
+  background: transparent;
+  color: var(--accent-text);
 }
 
 button.secondary:hover {
@@ -97,7 +102,7 @@ button:disabled {
 }
 
 :is(a, input, button):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 

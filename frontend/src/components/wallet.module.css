@@ -12,12 +12,12 @@
 .balance {
   padding: 24px;
   border-radius: 16px;
-  background: var(--felt);
-  color: var(--on-felt);
+  background: var(--hero);
+  color: var(--on-hero);
 }
 
 .balance h2 {
-  color: var(--on-felt-muted);
+  color: var(--on-hero-muted);
   font-size: 14px;
   font-weight: 500;
 }
@@ -33,7 +33,7 @@
 }
 
 .playerId {
-  color: var(--on-felt-muted);
+  color: var(--on-hero-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
   user-select: all;
