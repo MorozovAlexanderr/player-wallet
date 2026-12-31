@@ -23,7 +23,7 @@ export function OpenPlayerForm() {
           required
         />
       </label>
-      <button>Open</button>
+      <button className="secondary">Open wallet</button>
     </form>
   );
 }

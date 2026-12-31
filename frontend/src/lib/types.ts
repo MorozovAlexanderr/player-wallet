@@ -1,14 +1,7 @@
-export const CURRENCIES = ['EUR', 'USD'] as const;
-export type Currency = (typeof CURRENCIES)[number];
+export type Currency = 'EUR' | 'USD';
 
-export const TRANSACTION_TYPES = [
-  'deposit',
-  'withdraw',
-  'bet',
-  'win',
-  'rollback',
-] as const;
-export type TransactionType = (typeof TRANSACTION_TYPES)[number];
+export type TransactionType =
+  'deposit' | 'withdraw' | 'bet' | 'win' | 'rollback';
 
 export type Operation =
   | { type: 'deposit' | 'withdraw' | 'bet'; amount: number }

@@ -1,7 +1,8 @@
+import '@fontsource-variable/figtree';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { Providers } from './providers';
 import './globals.css';
+import { Providers } from './providers';
 
 export const metadata: Metadata = { title: 'Player wallet' };
 
@@ -9,9 +10,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <Providers>
-          <main>{children}</main>
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

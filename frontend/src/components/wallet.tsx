@@ -5,6 +5,7 @@ import { formatMoney } from '@/lib/money';
 import { ErrorMessage } from './error-message';
 import { OperationForm } from './operation-form';
 import { TransactionHistory } from './transaction-history';
+import styles from './wallet.module.css';
 
 export function Wallet({ playerId }: { playerId: string }) {
   const { data, error } = useBalance(playerId);
@@ -14,14 +15,19 @@ export function Wallet({ playerId }: { playerId: string }) {
   }
 
   return (
-    <>
-      <section className="card">
-        <h2>Balance</h2>
-        <p className="balance">{formatMoney(data.balance, data.currency)}</p>
+    <div className={styles.layout}>
+      <div className={styles.sidebar}>
+        <section className={styles.balance}>
+          <h2>Balance</h2>
+          <p className={styles.amount}>
+            {formatMoney(data.balance, data.currency)}
+          </p>
+          <p className={styles.playerId}>{playerId}</p>
+        </section>
         <ErrorMessage error={error} />
-      </section>
-      <OperationForm playerId={playerId} currency={data.currency} />
+        <OperationForm playerId={playerId} currency={data.currency} />
+      </div>
       <TransactionHistory playerId={playerId} currency={data.currency} />
-    </>
+    </div>
   );
 }

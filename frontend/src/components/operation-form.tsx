@@ -2,10 +2,11 @@
 
 import { type FormEvent, useState } from 'react';
 import { useSubmitOperation } from '@/hooks/use-submit-operation';
+import { SUBMIT_LABELS, TRANSACTION_TYPE_LABELS } from '@/lib/labels';
 import { MONEY_INPUT_PATTERN, parseMoney } from '@/lib/money';
 import type { Currency, Operation, TransactionType } from '@/lib/types';
 import { ErrorMessage } from './error-message';
-import { TransactionTypeOptions } from './transaction-type-options';
+import { OptionChips } from './option-chips';
 
 interface OperationFormProps {
   playerId: string;
@@ -33,16 +34,13 @@ export function OperationForm({ playerId, currency }: OperationFormProps) {
 
   return (
     <form className="card" onSubmit={handleSubmit}>
-      <h2>Operation</h2>
-      <label>
-        Type
-        <select
-          value={type}
-          onChange={(event) => setType(event.target.value as TransactionType)}
-        >
-          <TransactionTypeOptions />
-        </select>
-      </label>
+      <h2>New operation</h2>
+      <OptionChips
+        legend="Type"
+        labels={TRANSACTION_TYPE_LABELS}
+        value={type}
+        onChange={setType}
+      />
       {needsAmount && (
         <label>
           Amount, {currency}
@@ -71,7 +69,7 @@ export function OperationForm({ playerId, currency }: OperationFormProps) {
         </label>
       )}
       <button disabled={submission.isPending}>
-        {submission.isPending ? 'Submitting…' : 'Submit'}
+        {submission.isPending ? 'Submitting…' : SUBMIT_LABELS[type]}
       </button>
       <ErrorMessage error={submission.error} />
     </form>

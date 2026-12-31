@@ -4,8 +4,10 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { createPlayer } from '@/lib/api';
-import { CURRENCIES, type Currency } from '@/lib/types';
+import { CURRENCY_LABELS } from '@/lib/labels';
+import type { Currency } from '@/lib/types';
 import { ErrorMessage } from './error-message';
+import { OptionChips } from './option-chips';
 
 export function CreatePlayerForm() {
   const router = useRouter();
@@ -23,18 +25,13 @@ export function CreatePlayerForm() {
   return (
     <form className="card" onSubmit={handleSubmit}>
       <h2>New player</h2>
-      <label>
-        Currency
-        <select
-          value={currency}
-          onChange={(event) => setCurrency(event.target.value as Currency)}
-        >
-          {CURRENCIES.map((option) => (
-            <option key={option}>{option}</option>
-          ))}
-        </select>
-      </label>
-      <button disabled={creation.isPending}>Create</button>
+      <OptionChips
+        legend="Currency"
+        labels={CURRENCY_LABELS}
+        value={currency}
+        onChange={setCurrency}
+      />
+      <button disabled={creation.isPending}>Create player</button>
       <ErrorMessage error={creation.error} />
     </form>
   );

@@ -9,8 +9,14 @@ export function parseMoney(input: string): number {
   return Number(major + fraction.padEnd(MINOR_UNIT_DIGITS, '0'));
 }
 
-export function formatMoney(minorUnits: number, currency: Currency): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(
-    minorUnits / 10 ** MINOR_UNIT_DIGITS,
-  );
+export function formatMoney(
+  minorUnits: number,
+  currency: Currency,
+  options?: Pick<Intl.NumberFormatOptions, 'signDisplay'>,
+): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    ...options,
+  }).format(minorUnits / 10 ** MINOR_UNIT_DIGITS);
 }
