@@ -1,4 +1,8 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/react-query';
 import { getBalance, getTransactions } from '@/lib/api';
 import type { TransactionType } from '@/lib/types';
 
@@ -6,11 +10,15 @@ export function playerQueryKey(playerId: string) {
   return ['players', playerId];
 }
 
-export function useBalance(playerId: string) {
-  return useQuery({
+export function balanceQuery(playerId: string) {
+  return queryOptions({
     queryKey: [...playerQueryKey(playerId), 'balance'],
     queryFn: () => getBalance(playerId),
   });
+}
+
+export function useBalance(playerId: string) {
+  return useQuery(balanceQuery(playerId));
 }
 
 export function useTransactions(

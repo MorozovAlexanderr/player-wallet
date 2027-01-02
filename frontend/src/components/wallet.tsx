@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useBalance } from '@/hooks/player-queries';
 import { formatMoney } from '@/lib/money';
+import { rememberPlayer } from '@/lib/recent-players';
 import { ErrorMessage } from './error-message';
 import { OperationForm } from './operation-form';
 import { TransactionHistory } from './transaction-history';
@@ -9,6 +11,13 @@ import styles from './wallet.module.css';
 
 export function Wallet({ playerId }: { playerId: string }) {
   const { data, error } = useBalance(playerId);
+  const isExistingPlayer = data !== undefined;
+
+  useEffect(() => {
+    if (isExistingPlayer) {
+      rememberPlayer(playerId);
+    }
+  }, [isExistingPlayer, playerId]);
 
   if (!data) {
     return error ? <ErrorMessage error={error} /> : <p>Loading…</p>;

@@ -92,6 +92,7 @@ Locks, constraints and precise SQL matter most here. Drizzle has `FOR UPDATE` an
 - A bet can have only one win. Free spins and bonus rounds would need a separate round entity.
 - Locking the player limits the throughput of a single player, but keeps the logic simple and free of transaction retries.
 - API types are described in both the backend and the frontend: a shared package would be excessive for this scope.
+- The home page remembers the last five opened players in `localStorage`. The API has no endpoint that lists players, so the list differs between browsers.
 
 ## What I would do differently in production
 
