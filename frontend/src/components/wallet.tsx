@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useBalance } from '@/hooks/player-queries';
+import { useBalanceUpdates } from '@/hooks/use-balance-updates';
 import { formatMoney } from '@/lib/money';
 import { rememberPlayer } from '@/lib/recent-players';
 import { ErrorMessage } from './error-message';
@@ -12,6 +13,7 @@ import styles from './wallet.module.css';
 export function Wallet({ playerId }: { playerId: string }) {
   const { data, error } = useBalance(playerId);
   const isExistingPlayer = data !== undefined;
+  useBalanceUpdates(playerId, { enabled: isExistingPlayer });
 
   useEffect(() => {
     if (isExistingPlayer) {

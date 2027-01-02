@@ -11,6 +11,8 @@ import {
   IdempotencyConflictException,
   InsufficientFundsException,
 } from '../../exceptions/wallet.exceptions.js';
+import { BalanceUpdatesService } from '../balance-updates/balance-updates.service.js';
+import type { Player } from '../players/players.repository.js';
 import { PlayersService } from '../players/players.service.js';
 import {
   type ProcessedOperation,
@@ -24,49 +26,39 @@ export interface TransactionsPage {
   nextCursor: number | null;
 }
 
+interface ExecutionResult {
+  player: Player;
+  transaction: WalletTransaction;
+  isRepeated: boolean;
+}
+
 @Injectable()
 export class TransactionsService {
   constructor(
     @Inject(DATABASE) private readonly database: Database,
     private readonly playersService: PlayersService,
     private readonly transactionsRepository: TransactionsRepository,
+    private readonly balanceUpdatesService: BalanceUpdatesService,
   ) {}
 
-  execute(
+  async execute(
     playerId: string,
     idempotencyKey: string,
     operation: Operation,
   ): Promise<WalletTransaction> {
-    return this.database.transaction(async (tx) => {
-      const player = await this.playersService.lockById(tx, playerId);
-
-      const processed =
-        await this.transactionsRepository.findProcessedOperation(
-          tx,
-          playerId,
-          idempotencyKey,
-        );
-      if (processed) {
-        return replay(processed, operation);
-      }
-
-      const amount = await this.resolveSignedAmount(tx, playerId, operation);
-      const balanceAfter = player.balance + amount;
-      if (balanceAfter < 0) {
-        throw new InsufficientFundsException();
-      }
-
-      await this.playersService.updateBalance(tx, playerId, balanceAfter);
-      return this.transactionsRepository.append(tx, {
-        playerId,
-        type: operation.type,
-        amount,
-        balanceAfter,
-        betId: 'betId' in operation ? operation.betId : null,
-        idempotencyKey,
-        request: operation,
+    const { player, transaction, isRepeated } = await this.executeOnce(
+      playerId,
+      idempotencyKey,
+      operation,
+    );
+    if (!isRepeated) {
+      this.balanceUpdatesService.publish(playerId, {
+        balance: transaction.balanceAfter,
+        currency: player.currency,
+        transactionId: transaction.id,
       });
-    });
+    }
+    return transaction;
   }
 
   async getHistory(
@@ -83,6 +75,48 @@ export class TransactionsService {
     const hasMore = found.length > items.length;
 
     return { items, nextCursor: hasMore ? items[items.length - 1].id : null };
+  }
+
+  private executeOnce(
+    playerId: string,
+    idempotencyKey: string,
+    operation: Operation,
+  ): Promise<ExecutionResult> {
+    return this.database.transaction(async (tx) => {
+      const player = await this.playersService.lockById(tx, playerId);
+
+      const processed =
+        await this.transactionsRepository.findProcessedOperation(
+          tx,
+          playerId,
+          idempotencyKey,
+        );
+      if (processed) {
+        return {
+          player,
+          transaction: replay(processed, operation),
+          isRepeated: true,
+        };
+      }
+
+      const amount = await this.resolveSignedAmount(tx, playerId, operation);
+      const balanceAfter = player.balance + amount;
+      if (balanceAfter < 0) {
+        throw new InsufficientFundsException();
+      }
+
+      await this.playersService.updateBalance(tx, playerId, balanceAfter);
+      const transaction = await this.transactionsRepository.append(tx, {
+        playerId,
+        type: operation.type,
+        amount,
+        balanceAfter,
+        betId: 'betId' in operation ? operation.betId : null,
+        idempotencyKey,
+        request: operation,
+      });
+      return { player, transaction, isRepeated: false };
+    });
   }
 
   private async resolveSignedAmount(

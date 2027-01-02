@@ -13,6 +13,10 @@ export interface Balance {
   currency: Currency;
 }
 
+export interface BalanceUpdate extends Balance {
+  transactionId: number;
+}
+
 export interface Transaction {
   id: number;
   type: TransactionType;

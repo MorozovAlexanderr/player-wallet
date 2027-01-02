@@ -10,6 +10,10 @@ export function playerQueryKey(playerId: string) {
   return ['players', playerId];
 }
 
+export function transactionsQueryKey(playerId: string) {
+  return [...playerQueryKey(playerId), 'transactions'];
+}
+
 export function balanceQuery(playerId: string) {
   return queryOptions({
     queryKey: [...playerQueryKey(playerId), 'balance'],
@@ -26,7 +30,7 @@ export function useTransactions(
   type: TransactionType | null,
 ) {
   return useInfiniteQuery({
-    queryKey: [...playerQueryKey(playerId), 'transactions', type],
+    queryKey: [...transactionsQueryKey(playerId), type],
     queryFn: ({ pageParam }) => getTransactions(playerId, type, pageParam),
     initialPageParam: null as number | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,

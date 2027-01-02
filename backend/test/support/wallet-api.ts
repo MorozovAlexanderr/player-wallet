@@ -1,21 +1,30 @@
 import { randomUUID } from 'node:crypto';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
+import { WsAdapter } from '@nestjs/platform-ws';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
 import { DATABASE, type Database } from '../../src/database/database.js';
+import type { BalanceUpdate } from '../../src/modules/balance-updates/balance-updates.service.js';
 import type { WalletTransaction } from '../../src/modules/transactions/transactions.repository.js';
 import type { Operation } from '../../src/modules/transactions/transactions.schemas.js';
 
+export interface BalanceSubscription {
+  socket: WebSocket;
+  updates: BalanceUpdate[];
+}
+
 export class WalletApi {
-  private constructor(private readonly app: INestApplication<App>) {}
+  private constructor(private readonly app: INestApplication<Server>) {}
 
   static async start(): Promise<WalletApi> {
     const module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    const app = module.createNestApplication<INestApplication<App>>();
+    const app = module.createNestApplication<INestApplication<Server>>();
+    app.useWebSocketAdapter(new WsAdapter(app));
     await app.listen(0);
     return new WalletApi(app);
   }
@@ -71,6 +80,26 @@ export class WalletApi {
       `/players/${playerId}/transactions?limit=100`,
     );
     return response.body.items;
+  }
+
+  openBalanceSocket(playerId: string): WebSocket {
+    const { port } = this.app.getHttpServer().address() as AddressInfo;
+    return new WebSocket(
+      `ws://localhost:${port}/balance-updates?playerId=${playerId}`,
+    );
+  }
+
+  async subscribeToBalance(playerId: string): Promise<BalanceSubscription> {
+    const socket = this.openBalanceSocket(playerId);
+    const updates: BalanceUpdate[] = [];
+    socket.addEventListener('message', ({ data }) =>
+      updates.push(JSON.parse(data)),
+    );
+    await new Promise((resolve, reject) => {
+      socket.addEventListener('open', resolve);
+      socket.addEventListener('error', reject);
+    });
+    return { socket, updates };
   }
 
   async findDiscrepancy(playerId: string) {

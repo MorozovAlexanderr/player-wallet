@@ -28,6 +28,7 @@ docker compose run --build --rm test
 | `GET /players/:id/balance` | Balance and currency |
 | `GET /players/:id/transactions?type=&cursor=&limit=` | History, newest first |
 | `GET /reconciliation` | Compare balances with the ledger |
+| `WS /balance-updates?playerId=` | New balance after every operation: `{ "balance", "currency", "transactionId" }` |
 
 Operation bodies (amounts are integer cents):
 
@@ -69,6 +70,8 @@ Other client errors use the HTTP status name as the code, for example `BAD_REQUE
 
 **Client.** A key is generated on submit and lives until the server gives a definite answer. A double click and a retry after a network error are sent with the same key. After a success, a rejection by the server or a change in the form, a new key is used.
 
+**Balance updates.** A new balance is sent over WebSocket after the database transaction commits, so clients never see a balance that was rolled back. Repeated and rejected operations send nothing. Messages can arrive out of order, so the client ignores a `transactionId` older than the last one. After a reconnect the client reloads the balance and history, which covers the messages it missed.
+
 ### Rollback behaviour
 
 A bet can be settled once: by a win or by a rollback.
@@ -92,6 +95,8 @@ Locks, constraints and precise SQL matter most here. Drizzle has `FOR UPDATE` an
 - A bet can have only one win. Free spins and bonus rounds would need a separate round entity.
 - Locking the player limits the throughput of a single player, but keeps the logic simple and free of transaction retries.
 - API types are described in both the backend and the frontend: a shared package would be excessive for this scope.
+- Balance updates are kept in the memory of one API process. Several instances would need a shared channel such as Postgres `LISTEN/NOTIFY` or Redis.
+- Every balance update reloads the loaded pages of the history, because filters and pagination are applied on the server.
 - The home page remembers the last five opened players in `localStorage`. The API has no endpoint that lists players, so the list differs between browsers.
 
 ## What I would do differently in production
@@ -105,8 +110,8 @@ Locks, constraints and precise SQL matter most here. Drizzle has `FOR UPDATE` an
 
 ## What is not done
 
-- There is no authentication: `GET /reconciliation` and all operations are open.
+- There is no authentication: `GET /reconciliation`, balance updates and all operations are open.
 - An unconfirmed key is lost when the page is reloaded, so the history has to be checked before retrying.
-- The balance does not update by itself after an operation made by the provider: the tab has to be refocused or the page reloaded.
+- The WebSocket has no heartbeat: if a connection is lost silently, the balance is refreshed only when the tab is refocused.
 - The frontend has no automated tests.
-- The bonus tasks are not implemented.
+- Of the bonus tasks, only the balance push is implemented.
