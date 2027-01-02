@@ -51,5 +51,36 @@ services:
       test-db:
         condition: service_healthy
 
+  load-db:
+    profiles: [load]
+    image: postgres:17-alpine
+    environment: *postgres-environment
+    healthcheck: *postgres-healthcheck
+
+  load-api:
+    profiles: [load]
+    build: backend
+    environment:
+      DATABASE_URL: postgres://wallet:wallet@load-db:5432/wallet
+    healthcheck:
+      test: nc -z localhost 4000
+      interval: 2s
+      retries: 15
+    depends_on:
+      load-db:
+        condition: service_healthy
+
+  load:
+    profiles: [load]
+    image: grafana/k6:2.4.0
+    environment:
+      API_URL: http://load-api:4000
+    volumes:
+      - ./load-test:/load-test:ro
+    command: run /load-test/wallet.js
+    depends_on:
+      load-api:
+        condition: service_healthy
+
 volumes:
   db-data:

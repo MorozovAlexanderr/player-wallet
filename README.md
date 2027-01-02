@@ -19,6 +19,13 @@ Integration tests against a separate Postgres:
 docker compose run --build --rm test
 ```
 
+Load test against a separate API and Postgres, takes about a minute:
+
+```bash
+docker compose run --build --rm load
+docker compose --profile load rm -sfv load-api load-db
+```
+
 ## API
 
 | Request | Purpose |
@@ -92,10 +99,25 @@ A win for a rolled back bet is also rejected with 409.
 
 Locks, constraints and precise SQL matter most here. Drizzle has `FOR UPDATE` and `CHECK` in its regular API, stays close to SQL and infers types from the schema, including how `bigint` is converted. TypeORM and Prisma 8 support locks and checks as well and would also work: this is a preference, not a requirement.
 
+## Load test
+
+k6 keeps 50 virtual users busy for 20 seconds per scenario. Each user places a bet and then wins the same amount, without pauses. Results on an Apple M1 Pro with Docker Desktop, where k6, one API process and Postgres share the machine:
+
+| Scenario | Operations/s | Median | p95 | p99 | Max |
+| --- | --- | --- | --- | --- | --- |
+| 200 players | 1398 | 35 ms | 45 ms | 54 ms | 90 ms |
+| One player | 780 | 63 ms | 77 ms | 89 ms | 110 ms |
+
+Throughput of another run differed by about 5%. Every operation was accepted, all balances returned to the initial amount and the reconciliation found no discrepancies.
+
+- With many players the limit is the API: its single Node.js process uses a full CPU core.
+- With one player the limit is the row lock: operations run strictly one after another.
+- A very active player slows down the others. Operations waiting for the lock occupy all 10 connections of the pool, so with 50 parallel requests for one player the median for other players grew from 3 to 54 ms. With a pool of 70 connections it stayed at 4 ms. In production I would limit the number of parallel operations per player before they take a connection: a larger pool only moves the threshold.
+
 ## Trade-offs
 
 - A bet can have only one win. Free spins and bonus rounds would need a separate round entity.
-- Locking the player limits the throughput of a single player, but keeps the logic simple and free of transaction retries.
+- Locking the player limits the throughput of a single player (see the load test), but keeps the logic simple and free of transaction retries.
 - The migration to several currencies fills the new `currency` column of existing ledger entries, so it disables the append-only trigger for that one update.
 - API types are described in both the backend and the frontend: a shared package would be excessive for this scope.
 - Balance updates are kept in the memory of one API process. Several instances would need a shared channel such as Postgres `LISTEN/NOTIFY` or Redis.
@@ -117,4 +139,3 @@ Locks, constraints and precise SQL matter most here. Drizzle has `FOR UPDATE` an
 - An unconfirmed key is lost when the page is reloaded, so the history has to be checked before retrying.
 - The WebSocket has no heartbeat: if a connection is lost silently, the balance is refreshed only when the tab is refocused.
 - The frontend has no automated tests.
-- Of the bonus tasks, the load test is not implemented.
