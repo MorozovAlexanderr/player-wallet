@@ -1,10 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, ne, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { DATABASE, type Database } from '../../database/database.js';
-import { players, transactions } from '../../database/schema.js';
+import {
+  balances,
+  type Currency,
+  transactions,
+} from '../../database/schema.js';
 
 export interface Discrepancy {
   playerId: string;
+  currency: Currency;
   balance: number;
   ledgerBalance: number;
 }
@@ -20,13 +25,20 @@ export class ReconciliationRepository {
 
     return this.database
       .select({
-        playerId: players.id,
-        balance: players.balance,
+        playerId: balances.playerId,
+        currency: balances.currency,
+        balance: balances.balance,
         ledgerBalance,
       })
-      .from(players)
-      .leftJoin(transactions, eq(transactions.playerId, players.id))
-      .groupBy(players.id)
-      .having(ne(players.balance, ledgerBalance));
+      .from(balances)
+      .leftJoin(
+        transactions,
+        and(
+          eq(transactions.playerId, balances.playerId),
+          eq(transactions.currency, balances.currency),
+        ),
+      )
+      .groupBy(balances.playerId, balances.currency)
+      .having(ne(balances.balance, ledgerBalance));
   }
 }

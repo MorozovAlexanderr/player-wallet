@@ -13,7 +13,11 @@ describe('transactions', () => {
   it('applies every operation type to the balance', async () => {
     const playerId = await api.createPlayer({ balance: 1_000 });
 
-    await api.execute(playerId, { type: 'withdraw', amount: 200 });
+    await api.execute(playerId, {
+      type: 'withdraw',
+      currency: 'EUR',
+      amount: 200,
+    });
     const wonBetId = await api.placeBet(playerId, 300);
     await api.execute(playerId, { type: 'win', amount: 700, betId: wonBetId });
     const cancelledBetId = await api.placeBet(playerId, 400);
@@ -42,6 +46,7 @@ describe('transactions', () => {
 
     const response = await api.execute(playerId, {
       type: 'withdraw',
+      currency: 'EUR',
       amount: 101,
     });
 
@@ -54,7 +59,11 @@ describe('transactions', () => {
     const playerId = await api.createPlayer();
 
     const response = await api
-      .post(`/players/${playerId}/transactions`, { type: 'deposit', amount })
+      .post(`/players/${playerId}/transactions`, {
+        type: 'deposit',
+        currency: 'EUR',
+        amount,
+      })
       .set('Idempotency-Key', randomUUID());
 
     expect(response.status).toBe(400);
@@ -76,6 +85,7 @@ describe('transactions', () => {
   it('reports an unknown player', async () => {
     const response = await api.execute(randomUUID(), {
       type: 'deposit',
+      currency: 'EUR',
       amount: 100,
     });
 

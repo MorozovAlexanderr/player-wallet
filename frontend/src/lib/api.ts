@@ -3,8 +3,8 @@ import type {
   Currency,
   Operation,
   Transaction,
+  TransactionFilter,
   TransactionsPage,
-  TransactionType,
 } from './types';
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -19,17 +19,18 @@ export function createPlayer(currency: Currency): Promise<{ id: string }> {
   return post('/players', { currency });
 }
 
-export function getBalance(playerId: string): Promise<Balance> {
+export function getBalances(playerId: string): Promise<Balance[]> {
   return request(playerPath(playerId, '/balance'));
 }
 
 export function getTransactions(
   playerId: string,
-  type: TransactionType | null,
+  { type, currency }: TransactionFilter,
   cursor: number | null,
 ): Promise<TransactionsPage> {
   const query = new URLSearchParams();
   if (type) query.set('type', type);
+  if (currency) query.set('currency', currency);
   if (cursor) query.set('cursor', String(cursor));
   return request(playerPath(playerId, `/transactions?${query}`));
 }

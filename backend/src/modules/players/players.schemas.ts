@@ -3,8 +3,10 @@ import { currency } from '../../database/schema.js';
 
 export const playerIdSchema = z.uuid();
 
+export const currencySchema = z.enum(currency.enumValues);
+
 export const createPlayerSchema = z.strictObject({
-  currency: z.enum(currency.enumValues),
+  currency: currencySchema,
 });
 
 export type CreatePlayer = z.infer<typeof createPlayerSchema>;

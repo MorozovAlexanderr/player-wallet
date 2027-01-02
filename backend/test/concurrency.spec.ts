@@ -14,7 +14,7 @@ describe('concurrency', () => {
 
     const responses = await Promise.all(
       Array.from({ length: 50 }, () =>
-        api.execute(playerId, { type: 'bet', amount: 100 }),
+        api.execute(playerId, { type: 'bet', currency: 'EUR', amount: 100 }),
       ),
     );
 
@@ -29,7 +29,7 @@ describe('concurrency', () => {
 
     const responses = await Promise.all(
       Array.from({ length: 50 }, () =>
-        api.execute(playerId, { type: 'bet', amount: 100 }),
+        api.execute(playerId, { type: 'bet', currency: 'EUR', amount: 100 }),
       ),
     );
 

@@ -22,7 +22,11 @@ export function RecentPlayers() {
               <span className={styles.id}>{id}</span>
               {data && (
                 <span className={styles.balance}>
-                  {formatMoney(data.balance, data.currency)}
+                  {data
+                    .map(({ balance, currency }) =>
+                      formatMoney(balance, currency),
+                    )
+                    .join(' · ')}
                 </span>
               )}
             </Link>

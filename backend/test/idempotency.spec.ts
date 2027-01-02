@@ -16,13 +16,17 @@ describe('idempotency', () => {
 
     const original = await api.execute(
       playerId,
-      { type: 'bet', amount: 300 },
+      { type: 'bet', currency: 'EUR', amount: 300 },
       key,
     );
-    await api.execute(playerId, { type: 'deposit', amount: 50 });
+    await api.execute(playerId, {
+      type: 'deposit',
+      currency: 'EUR',
+      amount: 50,
+    });
     const repeated = await api.execute(
       playerId,
-      { type: 'bet', amount: 300 },
+      { type: 'bet', currency: 'EUR', amount: 300 },
       key,
     );
 
@@ -37,7 +41,11 @@ describe('idempotency', () => {
 
     const responses = await Promise.all(
       Array.from({ length: 20 }, () =>
-        api.execute(playerId, { type: 'deposit', amount: 100 }, key),
+        api.execute(
+          playerId,
+          { type: 'deposit', currency: 'EUR', amount: 100 },
+          key,
+        ),
       ),
     );
 
@@ -71,11 +79,15 @@ describe('idempotency', () => {
   it('rejects a reused key with a different body', async () => {
     const playerId = await api.createPlayer();
     const key = randomUUID();
-    await api.execute(playerId, { type: 'deposit', amount: 100 }, key);
+    await api.execute(
+      playerId,
+      { type: 'deposit', currency: 'EUR', amount: 100 },
+      key,
+    );
 
     const response = await api.execute(
       playerId,
-      { type: 'deposit', amount: 200 },
+      { type: 'deposit', currency: 'EUR', amount: 200 },
       key,
     );
 
@@ -89,7 +101,11 @@ describe('idempotency', () => {
     const playerIds = [await api.createPlayer(), await api.createPlayer()];
 
     for (const playerId of playerIds) {
-      await api.execute(playerId, { type: 'deposit', amount: 100 }, key);
+      await api.execute(
+        playerId,
+        { type: 'deposit', currency: 'EUR', amount: 100 },
+        key,
+      );
     }
 
     expect(
@@ -102,6 +118,7 @@ describe('idempotency', () => {
 
     const response = await api.post(`/players/${playerId}/transactions`, {
       type: 'deposit',
+      currency: 'EUR',
       amount: 100,
     });
 

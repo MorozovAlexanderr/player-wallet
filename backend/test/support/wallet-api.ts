@@ -7,7 +7,9 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { DATABASE, type Database } from '../../src/database/database.js';
+import type { Currency } from '../../src/database/schema.js';
 import type { BalanceUpdate } from '../../src/modules/balance-updates/balance-updates.service.js';
+import type { Balance } from '../../src/modules/players/players.repository.js';
 import type { WalletTransaction } from '../../src/modules/transactions/transactions.repository.js';
 import type { Operation } from '../../src/modules/transactions/transactions.schemas.js';
 
@@ -49,7 +51,11 @@ export class WalletApi {
     const response = await this.post('/players', { currency: 'EUR' });
     const playerId: string = response.body.id;
     if (balance > 0) {
-      await this.execute(playerId, { type: 'deposit', amount: balance });
+      await this.execute(playerId, {
+        type: 'deposit',
+        currency: 'EUR',
+        amount: balance,
+      });
     }
     return playerId;
   }
@@ -66,13 +72,25 @@ export class WalletApi {
   }
 
   async placeBet(playerId: string, amount: number): Promise<number> {
-    const response = await this.execute(playerId, { type: 'bet', amount });
+    const response = await this.execute(playerId, {
+      type: 'bet',
+      currency: 'EUR',
+      amount,
+    });
     return response.body.id;
   }
 
-  async getBalance(playerId: string): Promise<number> {
+  async getBalances(playerId: string): Promise<Balance[]> {
     const response = await this.get(`/players/${playerId}/balance`);
-    return response.body.balance;
+    return response.body;
+  }
+
+  async getBalance(
+    playerId: string,
+    currency: Currency = 'EUR',
+  ): Promise<number | undefined> {
+    const balances = await this.getBalances(playerId);
+    return balances.find((balance) => balance.currency === currency)?.balance;
   }
 
   async getTransactions(playerId: string): Promise<WalletTransaction[]> {

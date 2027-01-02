@@ -23,7 +23,7 @@
 }
 
 .amount {
-  margin: 4px 0 24px;
+  margin-top: 4px;
   font-size: clamp(32px, 9vw, 44px);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -33,6 +33,7 @@
 }
 
 .playerId {
+  margin-top: 24px;
   color: var(--on-hero-muted);
   font-size: 13px;
   overflow-wrap: anywhere;

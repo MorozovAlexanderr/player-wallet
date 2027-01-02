@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { DatabaseTransaction } from '../../database/database.js';
+import type { Currency } from '../../database/schema.js';
 import { PlayerNotFoundException } from '../../exceptions/wallet.exceptions.js';
-import { type Player, PlayersRepository } from './players.repository.js';
+import {
+  type Balance,
+  type Player,
+  PlayersRepository,
+} from './players.repository.js';
 import type { CreatePlayer } from './players.schemas.js';
 
 @Injectable()
@@ -22,12 +27,25 @@ export class PlayersService {
     );
   }
 
-  updateBalance(
+  async getBalances(id: string): Promise<Balance[]> {
+    await this.getById(id);
+    return this.playersRepository.findBalances(id);
+  }
+
+  async getBalance(
     tx: DatabaseTransaction,
     id: string,
-    balance: number,
+    currency: Currency,
+  ): Promise<number> {
+    return (await this.playersRepository.findBalance(tx, id, currency)) ?? 0;
+  }
+
+  saveBalance(
+    tx: DatabaseTransaction,
+    id: string,
+    balance: Balance,
   ): Promise<void> {
-    return this.playersRepository.updateBalance(tx, id, balance);
+    return this.playersRepository.saveBalance(tx, id, balance);
   }
 }
 

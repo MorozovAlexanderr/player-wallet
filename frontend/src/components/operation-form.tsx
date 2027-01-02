@@ -2,7 +2,11 @@
 
 import { type FormEvent, useState } from 'react';
 import { useSubmitOperation } from '@/hooks/use-submit-operation';
-import { SUBMIT_LABELS, TRANSACTION_TYPE_LABELS } from '@/lib/labels';
+import {
+  CURRENCY_LABELS,
+  SUBMIT_LABELS,
+  TRANSACTION_TYPE_LABELS,
+} from '@/lib/labels';
 import { MONEY_INPUT_PATTERN, parseMoney } from '@/lib/money';
 import type { Currency, Operation, TransactionType } from '@/lib/types';
 import { ErrorMessage } from './error-message';
@@ -10,11 +14,15 @@ import { OptionChips } from './option-chips';
 
 interface OperationFormProps {
   playerId: string;
-  currency: Currency;
+  initialCurrency: Currency;
 }
 
-export function OperationForm({ playerId, currency }: OperationFormProps) {
+export function OperationForm({
+  playerId,
+  initialCurrency,
+}: OperationFormProps) {
   const [type, setType] = useState<TransactionType>('deposit');
+  const [currency, setCurrency] = useState(initialCurrency);
   const [amount, setAmount] = useState('');
   const [betId, setBetId] = useState('');
   const submission = useSubmitOperation(playerId);
@@ -24,7 +32,7 @@ export function OperationForm({ playerId, currency }: OperationFormProps) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    submission.mutate(buildOperation(type, amount, betId), {
+    submission.mutate(buildOperation(type, currency, amount, betId), {
       onSuccess: () => {
         setAmount('');
         setBetId('');
@@ -41,9 +49,19 @@ export function OperationForm({ playerId, currency }: OperationFormProps) {
         value={type}
         onChange={setType}
       />
+      {!needsBetId && (
+        <OptionChips
+          legend="Currency"
+          labels={CURRENCY_LABELS}
+          value={currency}
+          onChange={setCurrency}
+        />
+      )}
       {needsAmount && (
         <label>
-          Amount, {currency}
+          {needsBetId
+            ? 'Amount, in the currency of the bet'
+            : `Amount, ${currency}`}
           <input
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
@@ -78,6 +96,7 @@ export function OperationForm({ playerId, currency }: OperationFormProps) {
 
 function buildOperation(
   type: TransactionType,
+  currency: Currency,
   amount: string,
   betId: string,
 ): Operation {
@@ -87,6 +106,6 @@ function buildOperation(
     case 'win':
       return { type, amount: parseMoney(amount), betId: Number(betId) };
     default:
-      return { type, amount: parseMoney(amount) };
+      return { type, currency, amount: parseMoney(amount) };
   }
 }

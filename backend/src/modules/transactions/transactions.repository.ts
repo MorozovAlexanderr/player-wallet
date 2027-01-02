@@ -11,6 +11,7 @@ import type { HistoryQuery, Operation } from './transactions.schemas.js';
 const walletTransactionColumns = {
   id: transactions.id,
   type: transactions.type,
+  currency: transactions.currency,
   amount: transactions.amount,
   balanceAfter: transactions.balanceAfter,
   betId: transactions.betId,
@@ -90,7 +91,7 @@ export class TransactionsRepository {
 
   findNewestFirst(
     playerId: string,
-    { type, cursor, limit }: HistoryQuery,
+    { type, currency, cursor, limit }: HistoryQuery,
   ): Promise<WalletTransaction[]> {
     return this.database
       .select(walletTransactionColumns)
@@ -99,6 +100,7 @@ export class TransactionsRepository {
         and(
           eq(transactions.playerId, playerId),
           type && eq(transactions.type, type),
+          currency && eq(transactions.currency, currency),
           cursor ? lt(transactions.id, cursor) : undefined,
         ),
       )

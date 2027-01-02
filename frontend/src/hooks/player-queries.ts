@@ -3,8 +3,8 @@ import {
   useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query';
-import { getBalance, getTransactions } from '@/lib/api';
-import type { TransactionType } from '@/lib/types';
+import { getBalances, getTransactions } from '@/lib/api';
+import type { TransactionFilter } from '@/lib/types';
 
 export function playerQueryKey(playerId: string) {
   return ['players', playerId];
@@ -14,24 +14,21 @@ export function transactionsQueryKey(playerId: string) {
   return [...playerQueryKey(playerId), 'transactions'];
 }
 
-export function balanceQuery(playerId: string) {
+export function balancesQuery(playerId: string) {
   return queryOptions({
-    queryKey: [...playerQueryKey(playerId), 'balance'],
-    queryFn: () => getBalance(playerId),
+    queryKey: [...playerQueryKey(playerId), 'balances'],
+    queryFn: () => getBalances(playerId),
   });
 }
 
-export function useBalance(playerId: string) {
-  return useQuery(balanceQuery(playerId));
+export function useBalances(playerId: string) {
+  return useQuery(balancesQuery(playerId));
 }
 
-export function useTransactions(
-  playerId: string,
-  type: TransactionType | null,
-) {
+export function useTransactions(playerId: string, filter: TransactionFilter) {
   return useInfiniteQuery({
-    queryKey: [...transactionsQueryKey(playerId), type],
-    queryFn: ({ pageParam }) => getTransactions(playerId, type, pageParam),
+    queryKey: [...transactionsQueryKey(playerId), filter],
+    queryFn: ({ pageParam }) => getTransactions(playerId, filter, pageParam),
     initialPageParam: null as number | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });

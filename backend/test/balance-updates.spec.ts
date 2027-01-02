@@ -39,13 +39,25 @@ describe('balance updates', () => {
     const playerId = await api.createPlayer({ balance: 1000 });
     const otherPlayerId = await api.createPlayer();
     const key = randomUUID();
-    await api.execute(playerId, { type: 'bet', amount: 100 }, key);
+    await api.execute(
+      playerId,
+      { type: 'bet', currency: 'EUR', amount: 100 },
+      key,
+    );
     const { updates } = await subscribe(playerId);
 
-    await api.execute(playerId, { type: 'bet', amount: 100 }, key);
-    await api.execute(playerId, { type: 'bet', amount: 5000 });
-    await api.execute(otherPlayerId, { type: 'deposit', amount: 100 });
-    await api.execute(playerId, { type: 'bet', amount: 200 });
+    await api.execute(
+      playerId,
+      { type: 'bet', currency: 'EUR', amount: 100 },
+      key,
+    );
+    await api.execute(playerId, { type: 'bet', currency: 'EUR', amount: 5000 });
+    await api.execute(otherPlayerId, {
+      type: 'deposit',
+      currency: 'EUR',
+      amount: 100,
+    });
+    await api.execute(playerId, { type: 'bet', currency: 'EUR', amount: 200 });
 
     await vi.waitFor(() =>
       expect(updates.map(({ balance }) => balance)).toEqual([700]),

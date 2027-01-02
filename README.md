@@ -23,24 +23,24 @@ docker compose run --build --rm test
 
 | Request | Purpose |
 | --- | --- |
-| `POST /players` | Create a player: `{ "currency": "EUR" }` |
+| `POST /players` | Create a player with the first balance: `{ "currency": "EUR" }` |
 | `POST /players/:id/transactions` | Execute an operation, requires the `Idempotency-Key` header |
-| `GET /players/:id/balance` | Balance and currency |
-| `GET /players/:id/transactions?type=&cursor=&limit=` | History, newest first |
+| `GET /players/:id/balance` | Balances by currency: `[{ "currency": "EUR", "balance": 1050 }]` |
+| `GET /players/:id/transactions?type=&currency=&cursor=&limit=` | History, newest first |
 | `GET /reconciliation` | Compare balances with the ledger |
-| `WS /balance-updates?playerId=` | New balance after every operation: `{ "balance", "currency", "transactionId" }` |
+| `WS /balance-updates?playerId=` | New balance after every operation: `{ "currency", "balance", "transactionId" }` |
 
 Operation bodies (amounts are integer cents):
 
 ```json
-{ "type": "deposit", "amount": 1050 }
-{ "type": "withdraw", "amount": 1050 }
-{ "type": "bet", "amount": 1050 }
+{ "type": "deposit", "currency": "EUR", "amount": 1050 }
+{ "type": "withdraw", "currency": "EUR", "amount": 1050 }
+{ "type": "bet", "currency": "EUR", "amount": 1050 }
 { "type": "win", "amount": 2000, "betId": 3 }
 { "type": "rollback", "betId": 3 }
 ```
 
-`betId` is the `id` returned for the bet. Errors have the shape `{ "code", "message" }`:
+`betId` is the `id` returned for the bet. A win and a rollback use the currency of the bet. Errors have the shape `{ "code", "message" }`:
 
 | Code | HTTP | When |
 | --- | --- | --- |
@@ -62,7 +62,9 @@ Other client errors use the HTTP status name as the code, for example `BAD_REQUE
 
 **Money.** Integer minor units: `bigint` in the database, an integer `number` in code and JSON. An operation is limited to 1,000,000.00 and a balance to `Number.MAX_SAFE_INTEGER` (enforced by a `CHECK`), so precision is never lost.
 
-**Ledger.** Amounts are signed, so a player's balance equals `SUM(amount)`. A database trigger forbids `UPDATE`, `DELETE` and `TRUNCATE`. The balance is also stored on the player to avoid summing the ledger on every read. `GET /reconciliation` returns the players for whom these two numbers differ.
+**Ledger.** Amounts are signed, so a balance equals `SUM(amount)` of the player's entries in that currency. A database trigger forbids `UPDATE`, `DELETE` and `TRUNCATE`. The balance is also stored separately to avoid summing the ledger on every read. `GET /reconciliation` returns the balances for which these two numbers differ.
+
+**Currencies.** A player has one balance per currency, and money is never converted between them. A balance in a new currency is opened by the first deposit. A deposit, withdrawal or bet must name its currency: a default could move the wrong money unnoticed. The lock stays on the player rather than on a balance, because an idempotency key is unique per player, not per currency.
 
 **Invariants are duplicated in the database.** Constraints protect the non-negative balance, the unique key and the single settlement of a bet in case of a bug in the code.
 
@@ -70,7 +72,7 @@ Other client errors use the HTTP status name as the code, for example `BAD_REQUE
 
 **Client.** A key is generated on submit and lives until the server gives a definite answer. A double click and a retry after a network error are sent with the same key. After a success, a rejection by the server or a change in the form, a new key is used.
 
-**Balance updates.** A new balance is sent over WebSocket after the database transaction commits, so clients never see a balance that was rolled back. Repeated and rejected operations send nothing. Messages can arrive out of order, so the client ignores a `transactionId` older than the last one. After a reconnect the client reloads the balance and history, which covers the messages it missed.
+**Balance updates.** A new balance is sent over WebSocket after the database transaction commits, so clients never see a balance that was rolled back. Repeated and rejected operations send nothing. Messages can arrive out of order, so the client ignores a `transactionId` older than the last one in the same currency. After a reconnect the client reloads the balance and history, which covers the messages it missed.
 
 ### Rollback behaviour
 
@@ -94,6 +96,7 @@ Locks, constraints and precise SQL matter most here. Drizzle has `FOR UPDATE` an
 
 - A bet can have only one win. Free spins and bonus rounds would need a separate round entity.
 - Locking the player limits the throughput of a single player, but keeps the logic simple and free of transaction retries.
+- The migration to several currencies fills the new `currency` column of existing ledger entries, so it disables the append-only trigger for that one update.
 - API types are described in both the backend and the frontend: a shared package would be excessive for this scope.
 - Balance updates are kept in the memory of one API process. Several instances would need a shared channel such as Postgres `LISTEN/NOTIFY` or Redis.
 - Every balance update reloads the loaded pages of the history, because filters and pagination are applied on the server.
@@ -114,4 +117,4 @@ Locks, constraints and precise SQL matter most here. Drizzle has `FOR UPDATE` an
 - An unconfirmed key is lost when the page is reloaded, so the history has to be checked before retrying.
 - The WebSocket has no heartbeat: if a connection is lost silently, the balance is refreshed only when the tab is refocused.
 - The frontend has no automated tests.
-- Of the bonus tasks, only the balance push is implemented.
+- Of the bonus tasks, the load test is not implemented.

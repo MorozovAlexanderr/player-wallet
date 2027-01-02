@@ -3,10 +3,12 @@ import {
   type AnyPgColumn,
   bigint,
   check,
+  foreignKey,
   index,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   timestamp,
   unique,
   uuid,
@@ -16,6 +18,8 @@ import type { Operation } from '../modules/transactions/transactions.schemas.js'
 
 export const currency = pgEnum('currency', ['EUR', 'USD']);
 
+export type Currency = (typeof currency.enumValues)[number];
+
 export const transactionType = pgEnum('transaction_type', [
   'deposit',
   'withdraw',
@@ -24,17 +28,24 @@ export const transactionType = pgEnum('transaction_type', [
   'rollback',
 ]);
 
-export const players = pgTable(
-  'players',
+export const players = pgTable('players', {
+  id: uuid().primaryKey().defaultRandom(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const balances = pgTable(
+  'balances',
   {
-    id: uuid().primaryKey().defaultRandom(),
+    playerId: uuid()
+      .notNull()
+      .references(() => players.id),
     currency: currency().notNull(),
-    balance: bigint({ mode: 'number' }).notNull().default(0),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    balance: bigint({ mode: 'number' }).notNull(),
   },
   (table) => [
+    primaryKey({ columns: [table.playerId, table.currency] }),
     check(
-      'players_balance_within_safe_range',
+      'balances_within_safe_range',
       sql`${table.balance} between 0 and ${sql.raw(String(Number.MAX_SAFE_INTEGER))}`,
     ),
   ],
@@ -48,6 +59,7 @@ export const transactions = pgTable(
       .notNull()
       .references(() => players.id),
     type: transactionType().notNull(),
+    currency: currency().notNull(),
     amount: bigint({ mode: 'number' }).notNull(),
     balanceAfter: bigint({ mode: 'number' }).notNull(),
     betId: bigint({ mode: 'number' }).references(
@@ -58,6 +70,10 @@ export const transactions = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    foreignKey({
+      columns: [table.playerId, table.currency],
+      foreignColumns: [balances.playerId, balances.currency],
+    }),
     unique('transactions_idempotency_key_unique').on(
       table.playerId,
       table.idempotencyKey,

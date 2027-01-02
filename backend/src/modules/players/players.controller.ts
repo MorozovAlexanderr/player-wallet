@@ -16,8 +16,7 @@ export class PlayersController {
   }
 
   @Get(':id/balance')
-  async getBalance(@Param('id', { schema: playerIdSchema }) id: string) {
-    const { balance, currency } = await this.playersService.getById(id);
-    return { balance, currency };
+  getBalances(@Param('id', { schema: playerIdSchema }) id: string) {
+    return this.playersService.getBalances(id);
   }
 }

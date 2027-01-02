@@ -5,6 +5,7 @@ import {
   type Database,
   type DatabaseTransaction,
 } from '../../database/database.js';
+import type { Currency } from '../../database/schema.js';
 import {
   BetAlreadySettledException,
   BetNotFoundException,
@@ -12,7 +13,6 @@ import {
   InsufficientFundsException,
 } from '../../exceptions/wallet.exceptions.js';
 import { BalanceUpdatesService } from '../balance-updates/balance-updates.service.js';
-import type { Player } from '../players/players.repository.js';
 import { PlayersService } from '../players/players.service.js';
 import {
   type ProcessedOperation,
@@ -26,8 +26,12 @@ export interface TransactionsPage {
   nextCursor: number | null;
 }
 
+interface MoneyMovement {
+  currency: Currency;
+  amount: number;
+}
+
 interface ExecutionResult {
-  player: Player;
   transaction: WalletTransaction;
   isRepeated: boolean;
 }
@@ -46,15 +50,15 @@ export class TransactionsService {
     idempotencyKey: string,
     operation: Operation,
   ): Promise<WalletTransaction> {
-    const { player, transaction, isRepeated } = await this.executeOnce(
+    const { transaction, isRepeated } = await this.executeOnce(
       playerId,
       idempotencyKey,
       operation,
     );
     if (!isRepeated) {
       this.balanceUpdatesService.publish(playerId, {
+        currency: transaction.currency,
         balance: transaction.balanceAfter,
-        currency: player.currency,
         transactionId: transaction.id,
       });
     }
@@ -83,7 +87,7 @@ export class TransactionsService {
     operation: Operation,
   ): Promise<ExecutionResult> {
     return this.database.transaction(async (tx) => {
-      const player = await this.playersService.lockById(tx, playerId);
+      await this.playersService.lockById(tx, playerId);
 
       const processed =
         await this.transactionsRepository.findProcessedOperation(
@@ -93,49 +97,62 @@ export class TransactionsService {
         );
       if (processed) {
         return {
-          player,
           transaction: replay(processed, operation),
           isRepeated: true,
         };
       }
 
-      const amount = await this.resolveSignedAmount(tx, playerId, operation);
-      const balanceAfter = player.balance + amount;
+      const { currency, amount } = await this.resolveMovement(
+        tx,
+        playerId,
+        operation,
+      );
+      const balance = await this.playersService.getBalance(
+        tx,
+        playerId,
+        currency,
+      );
+      const balanceAfter = balance + amount;
       if (balanceAfter < 0) {
         throw new InsufficientFundsException();
       }
 
-      await this.playersService.updateBalance(tx, playerId, balanceAfter);
+      await this.playersService.saveBalance(tx, playerId, {
+        currency,
+        balance: balanceAfter,
+      });
       const transaction = await this.transactionsRepository.append(tx, {
         playerId,
         type: operation.type,
+        currency,
         amount,
         balanceAfter,
         betId: 'betId' in operation ? operation.betId : null,
         idempotencyKey,
         request: operation,
       });
-      return { player, transaction, isRepeated: false };
+      return { transaction, isRepeated: false };
     });
   }
 
-  private async resolveSignedAmount(
+  private async resolveMovement(
     tx: DatabaseTransaction,
     playerId: string,
     operation: Operation,
-  ): Promise<number> {
+  ): Promise<MoneyMovement> {
     switch (operation.type) {
       case 'deposit':
-        return operation.amount;
+        return { currency: operation.currency, amount: operation.amount };
       case 'withdraw':
       case 'bet':
-        return -operation.amount;
-      case 'win':
-        await this.getUnsettledBet(tx, playerId, operation.betId);
-        return operation.amount;
+        return { currency: operation.currency, amount: -operation.amount };
+      case 'win': {
+        const bet = await this.getUnsettledBet(tx, playerId, operation.betId);
+        return { currency: bet.currency, amount: operation.amount };
+      }
       case 'rollback': {
         const bet = await this.getUnsettledBet(tx, playerId, operation.betId);
-        return -bet.amount;
+        return { currency: bet.currency, amount: -bet.amount };
       }
     }
   }

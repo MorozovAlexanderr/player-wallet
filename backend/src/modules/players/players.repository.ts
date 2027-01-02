@@ -1,25 +1,30 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   DATABASE,
   type Database,
   type DatabaseTransaction,
 } from '../../database/database.js';
-import { players } from '../../database/schema.js';
+import { balances, type Currency, players } from '../../database/schema.js';
 import type { CreatePlayer } from './players.schemas.js';
 
 export type Player = typeof players.$inferSelect;
+
+export type Balance = Pick<
+  typeof balances.$inferSelect,
+  'currency' | 'balance'
+>;
 
 @Injectable()
 export class PlayersRepository {
   constructor(@Inject(DATABASE) private readonly database: Database) {}
 
-  async create(values: CreatePlayer): Promise<Player> {
-    const [player] = await this.database
-      .insert(players)
-      .values(values)
-      .returning();
-    return player;
+  create({ currency }: CreatePlayer): Promise<Player> {
+    return this.database.transaction(async (tx) => {
+      const [player] = await tx.insert(players).values({}).returning();
+      await this.saveBalance(tx, player.id, { currency, balance: 0 });
+      return player;
+    });
   }
 
   async findById(id: string): Promise<Player | undefined> {
@@ -42,11 +47,39 @@ export class PlayersRepository {
     return player;
   }
 
-  async updateBalance(
+  findBalances(playerId: string): Promise<Balance[]> {
+    return this.database
+      .select({ currency: balances.currency, balance: balances.balance })
+      .from(balances)
+      .where(eq(balances.playerId, playerId))
+      .orderBy(balances.currency);
+  }
+
+  async findBalance(
     tx: DatabaseTransaction,
-    id: string,
-    balance: number,
+    playerId: string,
+    currency: Currency,
+  ): Promise<number | undefined> {
+    const [found] = await tx
+      .select({ balance: balances.balance })
+      .from(balances)
+      .where(
+        and(eq(balances.playerId, playerId), eq(balances.currency, currency)),
+      );
+    return found?.balance;
+  }
+
+  async saveBalance(
+    tx: DatabaseTransaction,
+    playerId: string,
+    { currency, balance }: Balance,
   ): Promise<void> {
-    await tx.update(players).set({ balance }).where(eq(players.id, id));
+    await tx
+      .insert(balances)
+      .values({ playerId, currency, balance })
+      .onConflictDoUpdate({
+        target: [balances.playerId, balances.currency],
+        set: { balance },
+      });
   }
 }

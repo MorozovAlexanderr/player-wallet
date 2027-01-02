@@ -2,7 +2,7 @@ import { useQueries } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { ApiError } from '@/lib/api';
 import { parseRecentPlayers, readRecentPlayers } from '@/lib/recent-players';
-import { balanceQuery } from './player-queries';
+import { balancesQuery } from './player-queries';
 
 export function useRecentPlayers() {
   const stored = useSyncExternalStore(
@@ -11,7 +11,7 @@ export function useRecentPlayers() {
     () => '',
   );
   const playerIds = parseRecentPlayers(stored);
-  const balances = useQueries({ queries: playerIds.map(balanceQuery) });
+  const balances = useQueries({ queries: playerIds.map(balancesQuery) });
 
   return playerIds
     .map((id, index) => ({ id, ...balances[index] }))

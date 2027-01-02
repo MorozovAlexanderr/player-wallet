@@ -1,17 +1,13 @@
 import { TRANSACTION_TYPE_LABELS } from '@/lib/labels';
 import { formatMoney } from '@/lib/money';
-import type { Currency, Transaction } from '@/lib/types';
+import type { Transaction } from '@/lib/types';
 import styles from './transaction-table.module.css';
-
-interface TransactionTableProps {
-  transactions: Transaction[];
-  currency: Currency;
-}
 
 export function TransactionTable({
   transactions,
-  currency,
-}: TransactionTableProps) {
+}: {
+  transactions: Transaction[];
+}) {
   return (
     <table className={styles.table}>
       <thead>
@@ -23,7 +19,7 @@ export function TransactionTable({
       </thead>
       <tbody>
         {transactions.map(
-          ({ id, type, betId, amount, balanceAfter, createdAt }) => (
+          ({ id, type, currency, betId, amount, balanceAfter, createdAt }) => (
             <tr key={id}>
               <td>
                 <span className={styles.operation}>

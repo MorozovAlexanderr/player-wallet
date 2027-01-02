@@ -1,10 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { Injectable } from '@nestjs/common';
-import type { Player } from '../players/players.repository.js';
+import type { Balance } from '../players/players.repository.js';
 
-export interface BalanceUpdate {
-  balance: number;
-  currency: Player['currency'];
+export interface BalanceUpdate extends Balance {
   transactionId: number;
 }
 

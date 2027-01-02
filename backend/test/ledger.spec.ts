@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { players, transactions } from '../src/database/schema.js';
+import { balances, transactions } from '../src/database/schema.js';
 import { WalletApi } from './support/wallet-api.js';
 
 describe('ledger', () => {
@@ -31,12 +31,13 @@ describe('ledger', () => {
     expect(await api.findDiscrepancy(playerId)).toBeUndefined();
 
     await api.database
-      .update(players)
+      .update(balances)
       .set({ balance: 150 })
-      .where(eq(players.id, playerId));
+      .where(eq(balances.playerId, playerId));
 
     expect(await api.findDiscrepancy(playerId)).toEqual({
       playerId,
+      currency: 'EUR',
       balance: 150,
       ledgerBalance: 100,
     });
