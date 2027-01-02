@@ -32,7 +32,7 @@ export class WalletApi {
     return request(this.app.getHttpServer()).get(path);
   }
 
-  post(path: string, body: object) {
+  post(path: string, body: object | string) {
     return request(this.app.getHttpServer()).post(path).send(body);
   }
 

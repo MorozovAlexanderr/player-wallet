@@ -61,6 +61,18 @@ describe('transactions', () => {
     expect(response.body.code).toBe('VALIDATION_FAILED');
   });
 
+  it('reports malformed JSON with an error code', async () => {
+    const response = await api
+      .post('/players', '{malformed')
+      .set('Content-Type', 'application/json');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      code: 'BAD_REQUEST',
+      message: expect.any(String),
+    });
+  });
+
   it('reports an unknown player', async () => {
     const response = await api.execute(randomUUID(), {
       type: 'deposit',

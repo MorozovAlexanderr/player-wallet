@@ -1,7 +1,6 @@
 import { ApiError } from './api';
 
-const NETWORK_ERROR_MESSAGE =
-  'Cannot reach the server. Please try again: a retry will not duplicate the operation.';
+const NETWORK_ERROR_MESSAGE = 'Cannot reach the server. Please try again.';
 
 const UNKNOWN_ERROR_MESSAGE = 'Something went wrong. Please reload the page.';
 

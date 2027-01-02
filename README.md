@@ -49,6 +49,8 @@ Operation bodies (amounts are integer cents):
 | `BET_ALREADY_SETTLED` | 409 | The bet has already been won or rolled back |
 | `INSUFFICIENT_FUNDS` | 422 | Not enough money |
 
+Other client errors use the HTTP status name as the code, for example `BAD_REQUEST` for malformed JSON.
+
 ## Design decisions
 
 **One operation is one database transaction.** `TransactionsService.execute` locks the player row (`SELECT … FOR UPDATE`), checks the idempotency key, calculates the new balance, updates it and appends a ledger entry. Operations of one player run one after another, operations of different players run in parallel. Bets of one player often arrive at the same time. Optimistic locking or `SERIALIZABLE` would require retrying such transactions, while a row lock simply queues them.
@@ -83,7 +85,7 @@ A win for a rolled back bet is also rejected with 409.
 
 ### Why Drizzle
 
-Locks, constraints and precise SQL matter most here. Drizzle supports `FOR UPDATE` and `CHECK` directly, infers types from the schema and keeps migrations as plain SQL files. Prisma would need raw SQL to lock a row. TypeORM would also work, but its queries are typed less strictly.
+Locks, constraints and precise SQL matter most here. Drizzle has `FOR UPDATE` and `CHECK` in its regular API, stays close to SQL and infers types from the schema, including how `bigint` is converted. TypeORM and Prisma 8 support locks and checks as well and would also work: this is a preference, not a requirement.
 
 ## Trade-offs
 
